@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c8102e">
+  <title>WebSling 2026 | CSE-B Technical Symposium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="top-web web-a"></div><div class="top-web web-b"></div>
+  <header class="nav-wrap">
+    <a class="brand" href="#home" aria-label="WebSling home">
+      <span class="brand-mark">✳</span><span class="brand-name">WebSling <b>2026</b><small>CSE-B TECHNICAL SYMPOSIUM</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+    <nav id="mainNav">
+      <a href="#about">About</a><a href="#events">Events</a><a href="#schedule">Schedule</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn btn-dark btn-small hidden" id="dashboardBtn">My Team</button>
+      <button class="btn btn-red btn-small" id="authOpen">Register Now <span>→</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-black-shape"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span>✦</span> CSE-B presents</div>
+        <div class="spider spider-one">✣</div><div class="spider spider-two">✣</div>
+        <h1><span>Web</span><em>Sling</em><i class="swoosh"></i><small>2026</small></h1>
+        <p class="tagline">CODE <b>•</b> CREATE <b>•</b> COMPETE</p>
+        <a class="scroll-cue" href="#about" aria-label="Scroll to about">↓</a>
+      </div>
+      <div class="skyline" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="hero-bottom"></div>
+    </section>
+
+    <section class="intro section" id="about">
+      <div class="section-kicker">THE NEXT GENERATION STARTS HERE</div>
+      <h2>Think beyond the <span>ordinary.</span></h2>
+      <p>One stage. Three challenges. Endless possibilities. Bring your ideas to life, collaborate with brilliant minds, and show the world what you can build.</p>
+    </section>
+
+    <section class="events-section section" id="events">
+      <div class="section-head"><div><div class="section-kicker">CHOOSE YOUR CHALLENGE</div><h2>Events <span>that spark.</span></h2></div><p>Find your arena. Assemble your team. Make it happen.</p></div>
+      <div class="event-grid">
+        <article class="event-card card-red">
+          <div class="card-top"><span class="year-tag">01 · FIRST YEAR</span><span class="card-web">✣</span></div>
+          <div class="event-art art-ai"><div class="brain">◐</div><div class="screen-art"><i></i><i></i><i></i><b></b></div><span class="code-chip">AI / PROMPT</span></div>
+          <h3>ZERO <span>SHOT</span></h3>
+          <p>Turn your ideas into powerful AI dashboards with the perfect prompt!</p>
+          <div class="card-footer"><span class="date">▢ &nbsp;12 Dec 2026</span><button class="btn btn-red event-register" data-event="ZERO SHOT">Register <b>→</b></button></div>
+        </article>
+        <article class="event-card card-dark">
+          <div class="card-top"><span class="year-tag">02 · SECOND YEAR</span><span class="card-web">✣</span></div>
+          <div class="event-art art-code"><div class="laptop"><span>&lt;/&gt;</span></div><div class="orbit-dot"></div><div class="orbit-dot two"></div><span class="code-chip">TEAM SYNC</span></div>
+          <h3>SPEC <span>TELEPATHY</span></h3>
+          <p>Turn the client query into a website with a team of developers.</p>
+          <div class="card-footer"><span class="date">▢ &nbsp;28 Dec 2026</span><button class="btn btn-dark event-register" data-event="SPEC TELEPATHY">Register <b>→</b></button></div>
+        </article>
+        <article class="event-card card-red">
+          <div class="card-top"><span class="year-tag">03 · AUTO OPS</span><span class="card-web">✣</span></div>
+          <div class="event-art art-ml"><div class="half-brain">◖</div><div class="nodes">●<i></i><i></i><i></i></div><span class="code-chip">algo.train()</span></div>
+          <h3>AUTO <span>OPS</span></h3>
+          <p>Pick an algorithm and build your own ML solution.</p>
+          <div class="card-footer"><span class="date">▢ &nbsp;28 Dec 2026</span><button class="btn btn-red event-register" data-event="AUTO OPS">Register <b>→</b></button></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="schedule-section section" id="schedule">
+      <div class="section-kicker">SAVE THE DATES</div><h2>The timeline.</h2>
+      <div class="timeline"><div><b>12 DEC</b><span>ZERO SHOT</span><small>First Year</small></div><i></i><div><b>28 DEC</b><span>SPEC TELEPATHY + AUTO OPS</span><small>Second Year & Open Challenge</small></div></div>
+    </section>
+
+    <section class="faq-section section" id="faq">
+      <div><div class="section-kicker">GOOD TO KNOW</div><h2>Quick <span>answers.</span></h2></div>
+      <details><summary>How many members should be in a team?</summary><p>Each registration must include exactly two team members, in addition to the team leader.</p></details>
+      <details><summary>Can I edit my team after registering?</summary><p>Yes. Log in with your team leader account and use the My Team dashboard to update member details, subject to event-wise email uniqueness.</p></details>
+      <details><summary>Can the same email register for multiple teams in one event?</summary><p>No. The leader and member email addresses must be unique within each event.</p></details>
+    </section>
+    <footer id="contact"><div class="footer-brand">WebSling <b>2026</b></div><p>Code · Create · Compete</p><small>CSE-B Technical Symposium · WebSling 2026</small></footer>
+  </main>
+
+  <div class="modal-backdrop hidden" id="authModal">
+    <section class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <div class="modal-mark">✳</div><div class="section-kicker">YOUR TEAM STARTS HERE</div><h2 id="authTitle">Welcome to <span>WebSling.</span></h2>
+      <div class="tabs"><button class="tab active" data-tab="login">Log in</button><button class="tab" data-tab="signup">Create account</button></div>
+      <form id="authForm">
+        <label>Email address<input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" required></label>
+        <label>Password<input type="password" id="authPassword" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required></label>
+        <button class="btn btn-red full" id="authSubmit" type="submit">Log in <span>→</span></button>
+      </form><p class="form-message" id="authMessage" role="status"></p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="teamModal">
+    <section class="modal team-modal" role="dialog" aria-modal="true" aria-labelledby="teamTitle">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <div class="section-kicker">TEAM REGISTRATION</div><h2 id="teamTitle">Build your <span>team.</span></h2>
+      <p class="signed-in">Signed in as <b id="signedInEmail"></b> <button id="logoutBtn" class="text-button">Log out</button></p>
+      <div id="existingTeams" class="existing-teams"></div>
+      <form id="teamForm">
+        <input type="hidden" id="registrationId">
+        <label>Choose event<select id="eventName" required><option value="">Select an event</option><option>ZERO SHOT</option><option>SPEC TELEPATHY</option><option>AUTO OPS</option></select></label>
+        <div class="member-fields">
+          <div class="member-block"><span>MEMBER 01</span><label>Full name<input id="member1Name" required placeholder="Member 1 name"></label><label>Email address<input id="member1Email" type="email" required placeholder="member1@example.com"></label></div>
+          <div class="member-block"><span>MEMBER 02</span><label>Full name<input id="member2Name" required placeholder="Member 2 name"></label><label>Email address<input id="member2Email" type="email" required placeholder="member2@example.com"></label></div>
+        </div>
+        <p class="hint">Exactly 2 members are required. The leader email and both member emails must all be different.</p>
+        <button class="btn btn-red full" id="teamSubmit" type="submit">Complete registration <span>→</span></button>
+      </form><p class="form-message" id="teamMessage" role="status"></p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
