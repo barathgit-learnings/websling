@@ -97,3 +97,22 @@ Open **http://127.0.0.1:5000**.
 - For a production deployment, consider adding account verification, password reset, audit logging, request throttling, and stricter event eligibility checks.
 - The app's `doGet` is a simple health check; registration actions are handled through `doPost`.
 - Google Sheets is suitable for a small event registration workflow, but it is not a transactional database. `LockService` serializes the Apps Script writes; for high-volume registration, use a database with unique constraints.
+
+## Add-on registration fields (December 2026)
+
+The updated flow collects the team lead's name, email, phone, year and section at account creation. The department is fixed to **Computer Science and Engineering**. Account creation requires matching Password and Confirm Password values; Flask checks the match before generating the password hash. Passwords are hashed with Werkzeug and only the hash is sent to Google Sheets.
+
+Team setup collects a Team Name and the two members' name, email, phone, year and section. Department is fixed for all three people. Name, email and phone are required for the team lead and both members; year and section are also required. Email uniqueness is case-insensitive within an event, including the team leader and both members. The same email may be used for a different event.
+
+### Google Sheets schema
+
+The Apps Script creates these tabs and headers when the tabs are empty:
+
+- **Users:** User_ID, Leader_Name, Leader_Email, Phone, Department, Year, Section, Password_Hash, Created_At
+- **Registrations:** Registration_ID, Event_Name, Team_Name, Leader_Email, Member_1_Name, Member_1_Email, Member_1_Phone, Member_1_Department, Member_1_Year, Member_1_Section, Member_2_Name, Member_2_Email, Member_2_Phone, Member_2_Department, Member_2_Year, Member_2_Section, Updated_At
+
+**Important schema update:** back up the existing `Users` and `Registrations` tabs before deploying the new `Code.gs`. To avoid silently misaligning old columns, the script deliberately reports an older schema instead of rewriting populated tabs. Rename the old tabs to `Users_Backup` and `Registrations_Backup`, then create fresh tabs named `Users` and `Registrations` (or export and migrate the existing records into the new column order). The next API request creates the headers. Existing users will need to sign up again unless their rows are migrated to the new `Users` schema with the existing password hashes preserved.
+
+After replacing `Code.gs`, save and redeploy the Apps Script web app using **Deploy → Manage deployments → Edit → New version → Deploy**. The Flask environment variables remain `APPS_SCRIPT_URL`, `APPS_SCRIPT_API_KEY` (same value as Apps Script `API_SECRET`) and `FLASK_SECRET_KEY`.
+
+All form fields disable browser autocomplete/suggestions where supported. Browser autofill behavior can vary by browser, so `autocomplete="off"` is a request to the browser rather than an absolute guarantee.
