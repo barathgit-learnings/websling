@@ -92,9 +92,16 @@
       <button class="modal-close" data-close aria-label="Close">×</button>
       <div class="modal-mark">✳</div><div class="section-kicker">YOUR TEAM STARTS HERE</div><h2 id="authTitle">Welcome to <span>WebSling.</span></h2>
       <div class="tabs"><button class="tab active" data-tab="login">Log in</button><button class="tab" data-tab="signup">Create account</button></div>
-      <form id="authForm">
-        <label>Email address<input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" required></label>
-        <label>Password<input type="password" id="authPassword" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required></label>
+      <form id="authForm" autocomplete="off" novalidate>
+        <div id="signupFields" class="hidden">
+          <label>Full name <span class="required-star">*</span><input type="text" id="authName" placeholder="Your full name" required autocomplete="off"></label>
+          <label>Phone number <span class="required-star">*</span><input type="tel" id="authPhone" placeholder="Phone number" required autocomplete="off" inputmode="tel"></label>
+          <label>Department<input type="text" value="Computer Science and Engineering" readonly autocomplete="off"></label>
+          <div class="two-fields"><label>Year <span class="required-star">*</span><select id="authYear" required><option value="">Select year</option><option>Year I</option><option>Year II</option><option>Year III</option><option>Year IV</option></select></label><label>Section <span class="required-star">*</span><select id="authSection" required><option value="">Select section</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label></div>
+        </div>
+        <label>Email address <span class="required-star">*</span><input type="email" id="authEmail" placeholder="you@example.com" autocomplete="off" required></label>
+        <label>Password <span class="required-star" id="passwordRequired">*</span><span class="password-wrap"><input type="password" id="authPassword" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required><button type="button" class="password-toggle" data-toggle-password="authPassword" aria-label="Show password">Show</button></span></label>
+        <label id="confirmPasswordLabel" class="hidden">Confirm password <span class="required-star">*</span><span class="password-wrap"><input type="password" id="authConfirmPassword" placeholder="Re-enter password" autocomplete="new-password"><button type="button" class="password-toggle" data-toggle-password="authConfirmPassword" aria-label="Show confirm password">Show</button></span></label>
         <button class="btn btn-red full" id="authSubmit" type="submit">Log in <span>→</span></button>
       </form><p class="form-message" id="authMessage" role="status"></p>
     </section>
@@ -106,19 +113,33 @@
       <div class="section-kicker">TEAM REGISTRATION</div><h2 id="teamTitle">Build your <span>team.</span></h2>
       <p class="signed-in">Signed in as <b id="signedInEmail"></b> <button id="logoutBtn" class="text-button">Log out</button></p>
       <div id="existingTeams" class="existing-teams"></div>
-      <form id="teamForm">
+      <form id="teamForm" autocomplete="off">
         <input type="hidden" id="registrationId">
-        <label>Choose event<select id="eventName" required><option value="">Select an event</option><option>ZERO SHOT</option><option>SPEC TELEPATHY</option><option>AUTO OPS</option></select></label>
+        <label>Team name <span class="required-star">*</span><input id="teamName" required placeholder="Enter your team name" autocomplete="off"></label>
+        <label>Choose event<select id="eventName" required autocomplete="off"><option value="">Select an event</option><option>ZERO SHOT</option><option>SPEC TELEPATHY</option><option>AUTO OPS</option></select></label>
+        <div class="academic-summary"><b>Team lead</b><span id="leadAcademic">Computer Science and Engineering · — · —</span></div>
         <div class="member-fields">
-          <div class="member-block"><span>MEMBER 01</span><label>Full name<input id="member1Name" required placeholder="Member 1 name"></label><label>Email address<input id="member1Email" type="email" required placeholder="member1@example.com"></label></div>
-          <div class="member-block"><span>MEMBER 02</span><label>Full name<input id="member2Name" required placeholder="Member 2 name"></label><label>Email address<input id="member2Email" type="email" required placeholder="member2@example.com"></label></div>
+          <div class="member-block"><span>MEMBER 01</span>
+            <label>Full name <span class="required-star">*</span><input id="member1Name" required placeholder="Member 1 name" autocomplete="off"></label>
+            <label>Email address <span class="required-star">*</span><input id="member1Email" type="email" required placeholder="member1@example.com" autocomplete="off"></label>
+            <label>Phone number <span class="required-star">*</span><input id="member1Phone" type="tel" required placeholder="Phone number" autocomplete="off" inputmode="tel"></label>
+            <label>Department<input value="Computer Science and Engineering" readonly autocomplete="off"></label>
+            <div class="two-fields"><label>Year <span class="required-star">*</span><select id="member1Year" required><option value="">Select year</option><option>Year I</option><option>Year II</option><option>Year III</option><option>Year IV</option></select></label><label>Section <span class="required-star">*</span><select id="member1Section" required><option value="">Select section</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label></div>
+          </div>
+          <div class="member-block"><span>MEMBER 02</span>
+            <label>Full name <span class="required-star">*</span><input id="member2Name" required placeholder="Member 2 name" autocomplete="off"></label>
+            <label>Email address <span class="required-star">*</span><input id="member2Email" type="email" required placeholder="member2@example.com" autocomplete="off"></label>
+            <label>Phone number <span class="required-star">*</span><input id="member2Phone" type="tel" required placeholder="Phone number" autocomplete="off" inputmode="tel"></label>
+            <label>Department<input value="Computer Science and Engineering" readonly autocomplete="off"></label>
+            <div class="two-fields"><label>Year <span class="required-star">*</span><select id="member2Year" required><option value="">Select year</option><option>Year I</option><option>Year II</option><option>Year III</option><option>Year IV</option></select></label><label>Section <span class="required-star">*</span><select id="member2Section" required><option value="">Select section</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label></div>
+          </div>
         </div>
-        <p class="hint">Exactly 2 members are required. The leader email and both member emails must all be different.</p>
+        <p class="hint">All fields marked * are required. Exactly 2 members are required. The leader email and both member emails must all be different.</p>
         <button class="btn btn-red full" id="teamSubmit" type="submit">Complete registration <span>→</span></button>
       </form><p class="form-message" id="teamMessage" role="status"></p>
     </section>
   </div>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
