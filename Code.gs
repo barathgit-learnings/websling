@@ -1,155 +1,19 @@
-/**
- * WebSling 2026 registration API.
- * Set Script Properties:
- *   SPREADSHEET_ID = your Google Sheet ID
- *   API_SECRET     = long random secret shared with Flask's APPS_SCRIPT_API_KEY
- *
- * Deploy as Web app: Execute as Me; access: Anyone.
- * The shared API secret protects the public web-app endpoint.
- */
-const USERS_TAB = "Users";
-const REG_TAB = "Registrations";
-const USER_HEADERS = ["User_ID", "Leader_Email", "Password_Hash", "Created_At"];
-const REG_HEADERS = ["Registration_ID", "Event_Name", "Leader_Email", "Member_1_Name",
-  "Member_1_Email", "Member_2_Name", "Member_2_Email", "Updated_At"];
-
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function setupSheets_() {
-  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
-  if (!id) throw new Error("Missing SPREADSHEET_ID in Script Properties.");
-  const ss = SpreadsheetApp.openById(id);
-  let users = ss.getSheetByName(USERS_TAB);
-  if (!users) users = ss.insertSheet(USERS_TAB);
-  let regs = ss.getSheetByName(REG_TAB);
-  if (!regs) regs = ss.insertSheet(REG_TAB);
-  if (users.getLastRow() === 0) users.appendRow(USER_HEADERS);
-  if (regs.getLastRow() === 0) regs.appendRow(REG_HEADERS);
-  return {ss, users, regs};
-}
-
-function norm_(v) { return String(v || "").trim().toLowerCase(); }
-function eventNorm_(v) { return String(v || "").trim().toUpperCase(); }
-function rowToRegistration_(r) {
-  return {
-    registration_id: String(r[0]), event_name: String(r[1]),
-    leader_email: String(r[2]), member_1_name: String(r[3]),
-    member_1_email: String(r[4]), member_2_name: String(r[5]),
-    member_2_email: String(r[6]), updated_at: String(r[7])
-  };
-}
-function registrations_(sheet) {
-  if (sheet.getLastRow() < 2) return [];
-  return sheet.getRange(2, 1, sheet.getLastRow() - 1, REG_HEADERS.length)
-    .getValues().map(rowToRegistration_);
-}
-function conflict_(rows, eventName, emails, excludeId) {
-  const event = eventNorm_(eventName);
-  for (const row of rows) {
-    if (eventNorm_(row.event_name) !== event || String(row.registration_id) === String(excludeId || "")) continue;
-    const occupied = [row.leader_email, row.member_1_email, row.member_2_email].map(norm_);
-    for (const email of emails) {
-      if (occupied.includes(norm_(email))) return norm_(email);
-    }
-  }
-  return "";
-}
-
-function doGet(e) {
-  try {
-    const action = (e && e.parameter && e.parameter.action) || "health";
-    if (action === "health") return jsonOut({ok: true, service: "WebSling 2026 API"});
-    return jsonOut({ok: false, error: "Unsupported GET action."});
-  } catch (err) {
-    return jsonOut({ok: false, error: err.message});
-  }
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    const expected = PropertiesService.getScriptProperties().getProperty("API_SECRET");
-    if (!expected || body.api_key !== expected) return jsonOut({ok: false, error: "Unauthorized API request."});
-
-    const action = String(body.action || "");
-    const {users, regs} = setupSheets_();
-
-    if (action === "register_user") {
-      const email = norm_(body.leader_email);
-      if (!email || !body.password_hash) throw new Error("Email and password hash are required.");
-      lock.waitLock(15000);
-      try {
-        const existing = users.getLastRow() > 1
-          ? users.getRange(2, 2, users.getLastRow() - 1, 1).getValues().flat().map(norm_) : [];
-        if (existing.includes(email)) throw new Error("An account with this email already exists.");
-        users.appendRow([body.user_id, email, body.password_hash, new Date()]);
-      } finally { lock.releaseLock(); }
-      return jsonOut({ok: true, message: "Account created."});
-    }
-
-    if (action === "login_user") {
-      const email = norm_(body.leader_email);
-      if (users.getLastRow() < 2) throw new Error("Account not found.");
-      const data = users.getRange(2, 1, users.getLastRow() - 1, USER_HEADERS.length).getValues();
-      const found = data.find(r => norm_(r[1]) === email);
-      if (!found) throw new Error("Account not found.");
-      return jsonOut({ok: true, password_hash: String(found[2])});
-    }
-
-    if (action === "get_teams") {
-      const email = norm_(body.leader_email);
-      const own = registrations_(regs).filter(r => norm_(r.leader_email) === email);
-      return jsonOut({ok: true, registrations: own});
-    }
-
-    if (action === "register_team") {
-      const event = eventNorm_(body.event_name);
-      const emails = [body.leader_email, body.member_1_email, body.member_2_email].map(norm_);
-      if (!event || emails.some(x => !x)) throw new Error("Event and all three email addresses are required.");
-      lock.waitLock(15000);
-      try {
-        const rows = registrations_(regs);
-        const clash = conflict_(rows, event, emails, "");
-        if (clash) throw new Error(clash + " is already registered for this event.");
-        const leaderHasEvent = rows.some(r => eventNorm_(r.event_name) === event && norm_(r.leader_email) === norm_(body.leader_email));
-        if (leaderHasEvent) throw new Error("This team leader already has a registration for this event.");
-        regs.appendRow([body.registration_id, event, norm_(body.leader_email),
-          body.member_1_name, norm_(body.member_1_email), body.member_2_name,
-          norm_(body.member_2_email), new Date()]);
-      } finally { lock.releaseLock(); }
-      return jsonOut({ok: true, message: "Team registered successfully."});
-    }
-
-    if (action === "update_team") {
-      const event = eventNorm_(body.event_name);
-      const leader = norm_(body.leader_email);
-      const emails = [leader, body.member_1_email, body.member_2_email].map(norm_);
-      lock.waitLock(15000);
-      try {
-        const rows = registrations_(regs);
-        const index = rows.findIndex(r => String(r.registration_id) === String(body.registration_id));
-        if (index < 0 || norm_(rows[index].leader_email) !== leader || eventNorm_(rows[index].event_name) !== event) {
-          throw new Error("You are not authorized to edit this registration.");
-        }
-        const clash = conflict_(rows, event, emails, body.registration_id);
-        if (clash) throw new Error(clash + " is already registered for this event.");
-        const sheetRow = index + 2;
-        regs.getRange(sheetRow, 4, 1, 4).setValues([[
-          body.member_1_name, norm_(body.member_1_email),
-          body.member_2_name, norm_(body.member_2_email)
-        ]]);
-        regs.getRange(sheetRow, 8).setValue(new Date());
-      } finally { lock.releaseLock(); }
-      return jsonOut({ok: true, message: "Team details updated."});
-    }
-
-    return jsonOut({ok: false, error: "Unknown action."});
-  } catch (err) {
-    try { if (lock.hasLock()) lock.releaseLock(); } catch (_) {}
-    return jsonOut({ok: false, error: err.message || "Unexpected server error."});
-  }
-}
+/** WebSling 2026. Script Properties: SPREADSHEET_ID and API_SECRET. */
+const USERS_TAB = "Users", REG_TAB = "Registrations";
+const USER_HEADERS = ["User_ID","Leader_Name","Leader_Email","Phone","Department","Year","Section","Password_Hash","Created_At"];
+const REG_HEADERS = ["Registration_ID","Event_Name","Team_Name","Leader_Email","Member_1_Name","Member_1_Email","Member_1_Phone","Member_1_Department","Member_1_Year","Member_1_Section","Member_2_Name","Member_2_Email","Member_2_Phone","Member_2_Department","Member_2_Year","Member_2_Section","Updated_At"];
+function jsonOut(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function setupSheets_(){const id=PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");if(!id)throw new Error("Missing SPREADSHEET_ID in Script Properties.");const ss=SpreadsheetApp.openById(id);let users=ss.getSheetByName(USERS_TAB)||ss.insertSheet(USERS_TAB);let regs=ss.getSheetByName(REG_TAB)||ss.insertSheet(REG_TAB);ensureHeaders_(users,USER_HEADERS);ensureHeaders_(regs,REG_HEADERS);return {users,regs};}
+function ensureHeaders_(sheet,headers){if(sheet.getLastRow()===0){sheet.appendRow(headers);return;}const current=sheet.getRange(1,1,1,Math.max(sheet.getLastColumn(),headers.length)).getValues()[0];if(headers.some((h,i)=>String(current[i]||"")!==h)){if(sheet.getLastRow()>1)throw new Error("The "+sheet.getName()+" sheet has an older schema. Rename the existing tab to "+sheet.getName()+"_Backup, create a fresh "+sheet.getName()+" tab, and retry. Existing data was not overwritten.");sheet.clear();sheet.appendRow(headers);}}
+function norm_(v){return String(v||"").trim().toLowerCase();}function eventNorm_(v){return String(v||"").trim().toUpperCase();}
+function userByEmail_(sheet,email){if(sheet.getLastRow()<2)return null;const rows=sheet.getRange(2,1,sheet.getLastRow()-1,USER_HEADERS.length).getValues();const r=rows.find(x=>norm_(x[2])===norm_(email));return r?{row:rows.indexOf(r)+2,values:r}:null;}
+function regRows_(sheet){if(sheet.getLastRow()<2)return [];return sheet.getRange(2,1,sheet.getLastRow()-1,REG_HEADERS.length).getValues().map((r,i)=>({sheetRow:i+2,registration_id:String(r[0]),event_name:String(r[1]),team_name:String(r[2]),leader_email:String(r[3]),member_1_name:String(r[4]),member_1_email:String(r[5]),member_1_phone:String(r[6]),member_1_department:String(r[7]),member_1_year:String(r[8]),member_1_section:String(r[9]),member_2_name:String(r[10]),member_2_email:String(r[11]),member_2_phone:String(r[12]),member_2_department:String(r[13]),member_2_year:String(r[14]),member_2_section:String(r[15]),updated_at:String(r[16])}));}
+function conflict_(rows,event,emails,exclude){for(const r of rows){if(eventNorm_(r.event_name)!==eventNorm_(event)||r.registration_id===String(exclude||""))continue;const occupied=[r.leader_email,r.member_1_email,r.member_2_email].map(norm_);for(const e of emails){if(occupied.includes(norm_(e)))return norm_(e);}}return "";}
+function doGet(){return jsonOut({ok:true,service:"WebSling 2026 API"});}
+function doPost(e){const lock=LockService.getScriptLock();try{const b=JSON.parse((e&&e.postData&&e.postData.contents)||"{}");const secret=PropertiesService.getScriptProperties().getProperty("API_SECRET");if(!secret||b.api_key!==secret)return jsonOut({ok:false,error:"Unauthorized API request."});const {users,regs}=setupSheets_(),action=String(b.action||"");
+if(action==="register_user"){const email=norm_(b.leader_email);if(!email||!b.leader_name||!b.phone||!b.password_hash)throw new Error("Name, email, phone and password are required.");lock.waitLock(15000);try{if(userByEmail_(users,email))throw new Error("An account with this email already exists.");users.appendRow([b.user_id,b.leader_name,email,b.phone,"Computer Science and Engineering",b.year,b.section,b.password_hash,new Date()]);}finally{lock.releaseLock();}return jsonOut({ok:true,message:"Account created."});}
+if(action==="login_user"){const u=userByEmail_(users,b.leader_email);if(!u)throw new Error("Account not found.");return jsonOut({ok:true,password_hash:String(u.values[7])});}
+if(action==="get_teams"){const u=userByEmail_(users,b.leader_email);if(!u)throw new Error("Account not found.");return jsonOut({ok:true,leader:{name:String(u.values[1]),email:String(u.values[2]),phone:String(u.values[3]),department:String(u.values[4]),year:String(u.values[5]),section:String(u.values[6])},registrations:regRows_(regs).filter(r=>norm_(r.leader_email)===norm_(b.leader_email))});}
+if(action==="register_team"||action==="update_team"){const event=eventNorm_(b.event_name),leader=norm_(b.leader_email),members=b.members;if(!event||!b.team_name||!Array.isArray(members)||members.length!==2)throw new Error("Event, team name and exactly two complete members are required.");const emails=[leader,...members.map(m=>norm_(m.email))];if(emails.some(x=>!x)||new Set(emails).size!==3)throw new Error("Team leader and member emails must be present and unique.");for(const m of members){if(!m.name||!m.phone||!m.year||!m.section)throw new Error("Each member must have name, email, phone, year and section.");}
+lock.waitLock(15000);try{const rows=regRows_(regs);if(action==="register_team"){const clash=conflict_(rows,event,emails,"");if(clash)throw new Error(clash+" is already registered for this event.");if(rows.some(r=>eventNorm_(r.event_name)===event&&norm_(r.leader_email)===leader))throw new Error("This team leader already has a registration for this event.");regs.appendRow([b.registration_id,event,b.team_name,leader,members[0].name,norm_(members[0].email),members[0].phone,"Computer Science and Engineering",members[0].year,members[0].section,members[1].name,norm_(members[1].email),members[1].phone,"Computer Science and Engineering",members[1].year,members[1].section,new Date()]);}else{const r=rows.find(x=>x.registration_id===String(b.registration_id));if(!r||norm_(r.leader_email)!==leader||eventNorm_(r.event_name)!==event)throw new Error("You are not authorized to edit this registration.");const clash=conflict_(rows,event,emails,b.registration_id);if(clash)throw new Error(clash+" is already registered for this event.");regs.getRange(r.sheetRow,3,1,14).setValues([[b.team_name,leader,members[0].name,norm_(members[0].email),members[0].phone,"Computer Science and Engineering",members[0].year,members[0].section,members[1].name,norm_(members[1].email),members[1].phone,"Computer Science and Engineering",members[1].year,members[1].section]]);regs.getRange(r.sheetRow,17).setValue(new Date());}}finally{lock.releaseLock();}return jsonOut({ok:true,message:action==="register_team"?"Team registered successfully.":"Team details updated."});}
+return jsonOut({ok:false,error:"Unknown action."});}catch(err){try{if(lock.hasLock())lock.releaseLock();}catch(_){}return jsonOut({ok:false,error:err.message||"Unexpected server error."});}}
